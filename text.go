@@ -61,6 +61,13 @@ func newFont(data []byte, size float64) (*Font, error) {
 	return &Font{face: face}, nil
 }
 
+// Measure returns the size text takes up when drawn with f at scale 1:
+// its width, and the font's line height. Multiply both by the scale
+// passed to [Screen.DrawText] to get the size on screen.
+func (f *Font) Measure(text string) (w, h int) {
+	return font.MeasureString(f.face, text).Ceil(), f.face.Metrics().Height.Ceil()
+}
+
 func (f *Font) rasterize(text string) *image.Alpha {
 	width := font.MeasureString(f.face, text)
 	m := f.face.Metrics()

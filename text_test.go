@@ -117,3 +117,14 @@ func asciiArt(img *image.Alpha) string {
 	}
 	return sb.String()
 }
+
+func TestMeasureMatchesRasterize(t *testing.T) {
+	f := DefaultFont()
+	for _, text := range []string{"", "0", "12", "Hi 分数 3"} {
+		w, h := f.Measure(text)
+		b := f.rasterize(text).Bounds()
+		if w != b.Dx() || h != b.Dy() {
+			t.Errorf("Measure(%q) = %dx%d, rasterize size = %dx%d", text, w, h, b.Dx(), b.Dy())
+		}
+	}
+}
