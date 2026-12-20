@@ -26,7 +26,8 @@ const (
 
 	// relative to the repo root, so run with: go run ./examples/pong
 	// see https://github.com/Tekindar666/ke/issues/1
-	assetsDir = "examples/pong/assets/"
+	assetsDir   = "examples/pong/assets/"
+	musicVolume = 0.3
 )
 
 var (
@@ -57,6 +58,7 @@ type Pong struct {
 	hitSound   *ke.Sound
 	wallSound  *ke.Sound
 	scoreSound *ke.Sound
+	music      *ke.Music
 }
 
 // set up the field once the screen size is known
@@ -88,6 +90,12 @@ func (p *Pong) Start(w, h int) error {
 	if p.scoreSound, err = ke.LoadSound(assetsDir + "score.wav"); err != nil {
 		return err
 	}
+	if p.music, err = ke.LoadMusic(assetsDir + "music.ogg"); err != nil {
+		return err
+	}
+
+	ke.SetMusicVolume(musicVolume)
+	p.music.Play()
 	return nil
 }
 
