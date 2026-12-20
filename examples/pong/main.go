@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"log"
-	"math"
 	"math/rand/v2"
 
 	"github.com/Tekindar666/ke"
@@ -24,6 +23,10 @@ const (
 	scoreScale  = 3
 	scoreGap    = 30 // from the center line to each score
 	scoreTop    = 10 // below the top wall
+
+	// relative to the repo root, so run with: go run ./examples/pong
+	// see https://github.com/Tekindar666/ke/issues/1
+	assetsDir = "examples/pong/assets/"
 )
 
 var (
@@ -50,6 +53,10 @@ type Pong struct {
 	ball    Ball
 	score1  uint32
 	score2  uint32
+
+	hitSound   *ke.Sound
+	wallSound  *ke.Sound
+	scoreSound *ke.Sound
 }
 
 // set up the field once the screen size is known
@@ -70,6 +77,17 @@ func (p *Pong) Start(w, h int) error {
 		500.5,
 		0.0,
 	}
+
+	var err error
+	if p.hitSound, err = ke.LoadSound(assetsDir + "hit.wav"); err != nil {
+		return err
+	}
+	if p.wallSound, err = ke.LoadSound(assetsDir + "wall.wav"); err != nil {
+		return err
+	}
+	if p.scoreSound, err = ke.LoadSound(assetsDir + "score.wav"); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -83,17 +101,22 @@ func (p *Pong) Update(in *ke.Input) {
 	if p.ball.Overlaps(p.paddle1) && p.ball.dx < 0 {
 		p.ball.dx = -p.ball.dx
 		p.ball.dy = clampDy(p.ball.dy + nudge())
+		p.hitSound.Play()
 	}
 	if p.ball.Overlaps(p.paddle2) && p.ball.dx > 0 {
 		p.ball.dx = -p.ball.dx
 		p.ball.dy = clampDy(p.ball.dy + nudge())
+		p.hitSound.Play()
 	}
 
-	if p.ball.Overlaps(p.topWall) {
-		p.ball.dy = math.Abs(p.ball.dy)
+	// only bounce while moving into the wall, so the sound plays once per hit
+	if p.ball.Overlaps(p.topWall) && p.ball.dy < 0 {
+		p.ball.dy = -p.ball.dy
+		p.wallSound.Play()
 	}
-	if p.ball.Overlaps(p.botWall) {
-		p.ball.dy = -math.Abs(p.ball.dy)
+	if p.ball.Overlaps(p.botWall) && p.ball.dy > 0 {
+		p.ball.dy = -p.ball.dy
+		p.wallSound.Play()
 	}
 
 	// todo: make re-spawned ball wait a bit
@@ -110,6 +133,7 @@ func (p *Pong) Update(in *ke.Input) {
 		p.ball.X = (p.width - p.ball.W) / 2
 		p.ball.Y = (p.height - p.ball.H) / 2
 		p.ball.dy = (rand.Float64()*2 - 1) * maxServeDy
+		p.scoreSound.Play()
 	}
 
 	if in.IsDown(ke.KeyW) {
