@@ -14,6 +14,11 @@ const (
 	KeyJ Key = Key(sdl.SCANCODE_J)
 	KeyK Key = Key(sdl.SCANCODE_K)
 	KeyL Key = Key(sdl.SCANCODE_L)
+	KeyS Key = Key(sdl.SCANCODE_S)
+	KeyW Key = Key(sdl.SCANCODE_W)
+
+	KeyUp   Key = Key(sdl.SCANCODE_UP)
+	KeyDown Key = Key(sdl.SCANCODE_DOWN)
 )
 
 // Input is the keyboard state for the current tick.
