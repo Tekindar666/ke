@@ -53,7 +53,7 @@ type Pong struct {
 }
 
 // set up the field once the screen size is known
-func (p *Pong) Start(w, h int) {
+func (p *Pong) Start(w, h int) error {
 	p.width, p.height = float64(w), float64(h)
 
 	const paddleW, paddleH = 10, 80
@@ -70,6 +70,7 @@ func (p *Pong) Start(w, h int) {
 		500.5,
 		0.0,
 	}
+	return nil
 }
 
 // what happens in one tick

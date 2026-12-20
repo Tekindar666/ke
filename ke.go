@@ -36,8 +36,10 @@ func init() {
 type Game interface {
 	// Start is called once, before the first Update, with the game's
 	// logical screen size in pixels. The size never changes while running,
-	// so this is the place to set up anything that depends on it.
-	Start(w, h int)
+	// so this is the place to set up anything that depends on it, and to
+	// load music and sounds. If Start returns an error, [Run] stops and
+	// returns it.
+	Start(w, h int) error
 
 	// Update advances the game by one tick (exactly [Dt] seconds).
 	// It is called [TickRate] times per second.
@@ -60,10 +62,15 @@ type Game interface {
 // Run blocks until the game ends, and returns an error if the window
 // could not be created.
 func Run(title string, height int, g Game) error {
-	if err := sdl.Init(sdl.INIT_VIDEO); err != nil {
+	if err := sdl.Init(sdl.INIT_VIDEO | sdl.INIT_AUDIO); err != nil {
 		return err
 	}
 	defer sdl.Quit()
+
+	if err := openAudio(); err != nil {
+		return err
+	}
+	defer closeAudio()
 
 	sdl.SetHint(sdl.HINT_RENDER_SCALE_QUALITY, "nearest")
 
@@ -104,7 +111,9 @@ func Run(title string, height int, g Game) error {
 	screen := &Screen{renderer: renderer}
 	input := &Input{}
 
-	g.Start(w, h)
+	if err := g.Start(w, h); err != nil {
+		return err
+	}
 
 	lastTime := time.Now()
 	accumulator := 0.0

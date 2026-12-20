@@ -23,9 +23,10 @@ type Square struct {
 	x, y float64
 }
 
-func (s *Square) Start(w, h int) {
+func (s *Square) Start(w, h int) error {
 	s.x = float64(w-size) / 2
 	s.y = float64(h-size) / 2
+	return nil
 }
 
 func (s *Square) Update(in *ke.Input) {

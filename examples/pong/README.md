@@ -22,7 +22,7 @@ Opens a **fullscreen** window and runs `g` until the player quits (Cmd+Q). Block
 
 ```go
 type Game interface {
-    Start(w, h int)
+    Start(w, h int) error
     Update(in *Input)
     Draw(s *Screen)
 }
@@ -30,7 +30,7 @@ type Game interface {
 
 | Method | Called | Use it for |
 |---|---|---|
-| `Start` | once, before the first `Update` | set up anything that depends on the screen size. The size never changes while running. |
+| `Start` | once, before the first `Update` | set up anything that depends on the screen size, and load music and sounds. The size never changes while running. Returning an error stops `Run` and returns that error. |
 | `Update` | exactly `TickRate` times per second | game logic: movement, collisions, score |
 | `Draw` | once per frame (screen refresh rate) | painting the current state, no logic |
 
@@ -91,6 +91,27 @@ type ball struct {
 if b.Overlaps(left.Rect) { b.dx = -b.dx }
 screen.FillRect(int(b.X), int(b.Y), int(b.W), int(b.H), white)
 ```
+
+### Music and sounds
+
+```go
+func LoadMusic(path string) (*Music, error)   // OGG, MP3 or WAV; streamed while playing
+func (m *Music) Play()                        // loops forever, replaces any playing music
+
+func PauseMusic()
+func ResumeMusic()
+func StopMusic()
+func SetMusicVolume(v float64)                // 0.0 silent .. 1.0 full
+
+func LoadSound(path string) (*Sound, error)   // WAV, OGG or MP3; fully loaded
+func (s *Sound) Play()                        // fire and forget, can overlap
+func (s *Sound) SetVolume(v float64)          // 0.0 .. 1.0
+```
+
+- Load in `Start`, not in `main`: `Run` opens audio first. Loading earlier returns an error.
+- Call `Play` once, when the thing happens. Audio keeps playing on its own; don't call it every tick.
+- Only one music plays at a time, so the music controls are package functions.
+- Needs SDL2_mixer installed (`brew install sdl2_mixer`).
 
 ### Input
 
