@@ -1,0 +1,142 @@
+package main
+
+import (
+	"fmt"
+	"log"
+	"math"
+	"math/rand/v2"
+
+	"github.com/Tekindar666/ke"
+)
+
+const (
+	minHeight     = 480
+	wallThickness = 10
+	wallPadding   = 20
+	maxNudge      = 150
+)
+
+var (
+	background  = ke.Color{R: 0x24, G: 0x29, B: 0x33}
+	foreground  = ke.Color{R: 0xD8, G: 0xDE, B: 0xE9}
+	wallColor   = ke.Color{R: 0x4C, G: 0x56, B: 0x6A}
+	paddleColor = ke.Color{R: 0x88, G: 0xC0, B: 0xD0}
+	ballColor   = ke.Color{R: 0xEB, G: 0xCB, B: 0x8B}
+)
+
+type Ball struct {
+	ke.Rect
+	dx float64
+	dy float64
+}
+
+type Pong struct {
+	width   float64
+	height  float64
+	paddle1 ke.Rect
+	paddle2 ke.Rect
+	topWall ke.Rect
+	botWall ke.Rect
+	ball    Ball
+	score1  uint32
+	score2  uint32
+}
+
+// set up the field once the screen size is known
+func (p *Pong) Start(w, h int) {
+	p.width, p.height = float64(w), float64(h)
+
+	const paddleW, paddleH = 10, 80
+	paddleY := (p.height - paddleH) / 2
+	p.paddle1 = ke.Rect{X: 20, Y: paddleY, W: paddleW, H: paddleH}
+	p.paddle2 = ke.Rect{X: p.width - 20 - paddleW, Y: paddleY, W: paddleW, H: paddleH}
+
+	p.topWall = ke.Rect{X: 0, Y: wallPadding, W: p.width, H: wallThickness}
+	p.botWall = ke.Rect{X: 0, Y: p.height - wallPadding - wallThickness, W: p.width, H: wallThickness}
+
+	const ballSize = 10
+	p.ball = Ball{
+		ke.Rect{X: (p.width - ballSize) / 2, Y: (p.height - ballSize) / 2, W: ballSize, H: ballSize},
+		500.5,
+		0.0,
+	}
+}
+
+// what happens in one tick
+func (p *Pong) Update(in *ke.Input) {
+	// keep ball moving
+	p.ball.X += p.ball.dx * ke.Dt
+	p.ball.Y += p.ball.dy * ke.Dt
+
+	// todo: centralize this logic
+	if p.ball.Overlaps(p.paddle1) && p.ball.dx < 0 {
+		p.ball.dx = -p.ball.dx
+		p.ball.dy += nudge()
+	}
+	if p.ball.Overlaps(p.paddle2) && p.ball.dx > 0 {
+		p.ball.dx = -p.ball.dx
+		p.ball.dy += nudge()
+	}
+
+	if p.ball.Overlaps(p.topWall) {
+		p.ball.dy = math.Abs(p.ball.dy)
+	}
+	if p.ball.Overlaps(p.botWall) {
+		p.ball.dy = -math.Abs(p.ball.dy)
+	}
+
+	// todo: make re-spawned ball wait a bit
+	out := false
+	if p.ball.X+p.ball.W < 0 {
+		p.score2++
+		out = true
+	}
+	if p.ball.X > p.width {
+		p.score1++
+		out = true
+	}
+	if out {
+		p.ball.X = (p.width - p.ball.W) / 2
+		p.ball.Y = (p.height - p.ball.H) / 2
+	}
+
+	const paddleSpeed = 400
+	if in.IsDown(ke.KeyW) {
+		p.paddle1.Y -= paddleSpeed * ke.Dt
+	}
+	if in.IsDown(ke.KeyS) {
+		p.paddle1.Y += paddleSpeed * ke.Dt
+	}
+	if in.IsDown(ke.KeyUp) {
+		p.paddle2.Y -= paddleSpeed * ke.Dt
+	}
+	if in.IsDown(ke.KeyDown) {
+		p.paddle2.Y += paddleSpeed * ke.Dt
+	}
+}
+
+func (p *Pong) Draw(screen *ke.Screen) {
+	screen.Clear(background)
+	// todo: adjust the location
+	screen.DrawText(ke.DefaultFont(), fmt.Sprint(p.score1), 20, 40, 3, foreground)
+	screen.DrawText(ke.DefaultFont(), fmt.Sprint(p.score2), 100, 40, 3, foreground)
+	drawRect(screen, p.paddle1, paddleColor)
+	drawRect(screen, p.paddle2, paddleColor)
+	drawRect(screen, p.topWall, wallColor)
+	drawRect(screen, p.botWall, wallColor)
+	drawRect(screen, p.ball.Rect, ballColor)
+}
+
+func nudge() float64 {
+	return (rand.Float64()*2 - 1) * maxNudge
+}
+
+func drawRect(screen *ke.Screen, r ke.Rect, c ke.Color) {
+	screen.FillRect(int(r.X), int(r.Y), int(r.W), int(r.H), c)
+}
+
+func main() {
+	if err := ke.Run("pong", minHeight, &Pong{}); err != nil {
+		log.Fatal(err)
+	}
+}

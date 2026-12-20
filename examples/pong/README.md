@@ -1,0 +1,117 @@
+# pong
+
+Pong built on `ke`. First target game: proves the basics.
+
+```
+go run ./examples/pong
+```
+
+## ke API (current)
+
+Everything a game can use right now. Hover docs in your editor show the same info, or run `go doc github.com/Tekindar666/ke`.
+
+### Running a game
+
+```go
+func Run(title string, height int, g Game) error
+```
+
+Opens a **fullscreen** window and runs `g` until the player quits (Cmd+Q). Blocks until then. Returns an error if SDL or the window fails to start.
+
+`height` is the smallest logical height the game wants. ke picks the largest whole-number scale that keeps at least that height, then gives the game the logical size that fills the screen at that scale. Wider screens get a wider game ("Hor+"), and pixels stay sharp. Example: a 3420×2146 screen with `height` 480 → scale 4 → the game is 855×536.
+
+```go
+type Game interface {
+    Start(w, h int)
+    Update(in *Input)
+    Draw(s *Screen)
+}
+```
+
+| Method | Called | Use it for |
+|---|---|---|
+| `Start` | once, before the first `Update` | set up anything that depends on the screen size. The size never changes while running. |
+| `Update` | exactly `TickRate` times per second | game logic: movement, collisions, score |
+| `Draw` | once per frame (screen refresh rate) | painting the current state, no logic |
+
+Implement both on a pointer receiver (`func (p *Pong) ...`) so `Update` can change the game state.
+
+### Time
+
+```go
+const TickRate = 128          // updates per second
+const Dt = 1.0 / TickRate     // seconds per update
+```
+
+Write speeds in pixels per second and multiply by `Dt` in `Update`:
+
+```go
+p.ballX += p.ballSpeedX * ke.Dt
+```
+
+### Drawing
+
+```go
+type Screen struct { /* hidden */ }
+
+func (s *Screen) Clear(c Color)
+func (s *Screen) FillRect(x, y, w, h int, c Color)
+```
+
+- `(0, 0)` is the top-left corner. x grows right, y grows **down**.
+- `FillRect` positions the rectangle by its **top-left corner**.
+- Call `Clear` first in `Draw`, or the last frame stays visible.
+
+```go
+type Color struct { R, G, B uint8 }   // 0–255 each, always opaque
+
+white := ke.Color{R: 255, G: 255, B: 255}
+```
+
+### Rectangles and collision
+
+```go
+type Rect struct { X, Y, W, H float64 }   // top-left corner + size
+
+func (r Rect) Overlaps(o Rect) bool
+```
+
+- Use `Rect` for anything that takes up space: pads, ball, walls.
+- `Overlaps` is true when two rects share area. Touching edges don't count.
+- Fields are `float64`, so positions can move by fractions of a pixel. Convert to `int` when drawing.
+
+Embed it to give a type a position, a size, and `Overlaps`:
+
+```go
+type ball struct {
+    ke.Rect
+    dx, dy float64
+}
+
+if b.Overlaps(left.Rect) { b.dx = -b.dx }
+screen.FillRect(int(b.X), int(b.Y), int(b.W), int(b.H), white)
+```
+
+### Input
+
+```go
+type Input struct { /* hidden */ }
+
+func (in *Input) IsDown(k Key) bool   // held down right now
+```
+
+```go
+type Key int
+
+// available keys: ke.KeyH, ke.KeyJ, ke.KeyK, ke.KeyL, ke.KeyS, ke.KeyW, ke.KeyUp, ke.KeyDown
+```
+
+Keys are physical positions (scancodes), not letters, so they work the same on any keyboard layout.
+
+## Not in ke yet
+
+Things Pong will probably need that `ke` doesn't have. Per the guiding rule, add them to `ke` when Pong actually needs them.
+
+- **"Just pressed" input.** Only "held down" exists. Useful for things like "press Space to serve".
+- **Text.** No way to draw the score as numbers yet.
+- **Quitting from code.** The game ends only when the window is closed.
