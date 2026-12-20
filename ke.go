@@ -34,6 +34,11 @@ func init() {
 
 // Game is what a game implements to run on ke.
 type Game interface {
+	// Start is called once, before the first Update, with the game's
+	// logical screen size in pixels. The size never changes while running,
+	// so this is the place to set up anything that depends on it.
+	Start(w, h int)
+
 	// Update advances the game by one tick (exactly [Dt] seconds).
 	// It is called [TickRate] times per second.
 	Update(in *Input)
@@ -43,20 +48,34 @@ type Game interface {
 	Draw(s *Screen)
 }
 
-// Run opens a window and runs g until the window is closed.
+// Run opens a fullscreen window and runs g until the player quits
+// (Cmd+Q on macOS).
 //
-// It blocks until the game ends, and returns an error if the window
+// height is the smallest logical height the game wants, in pixels.
+// ke scales the game up by the largest whole number that keeps at least
+// that height, then gives the game whatever logical size fills the screen
+// at that scale. Wider screens get a wider game, and pixels stay sharp.
+// The final size is passed to [Game.Start].
+//
+// Run blocks until the game ends, and returns an error if the window
 // could not be created.
-func Run(title string, width, height int, g Game) error {
+func Run(title string, height int, g Game) error {
 	if err := sdl.Init(sdl.INIT_VIDEO); err != nil {
 		return err
 	}
 	defer sdl.Quit()
 
+	sdl.SetHint(sdl.HINT_RENDER_SCALE_QUALITY, "nearest")
+
+	mode, err := sdl.GetDesktopDisplayMode(0)
+	if err != nil {
+		return err
+	}
+
 	window, err := sdl.CreateWindow(title,
-		sdl.WINDOWPOS_CENTERED, sdl.WINDOWPOS_CENTERED,
-		int32(width), int32(height),
-		sdl.WINDOW_SHOWN)
+		sdl.WINDOWPOS_UNDEFINED, sdl.WINDOWPOS_UNDEFINED,
+		mode.W, mode.H,
+		sdl.WINDOW_SHOWN|sdl.WINDOW_FULLSCREEN_DESKTOP|sdl.WINDOW_ALLOW_HIGHDPI)
 	if err != nil {
 		return err
 	}
@@ -69,8 +88,23 @@ func Run(title string, width, height int, g Game) error {
 	}
 	defer renderer.Destroy()
 
+	outW, outH, err := renderer.GetOutputSize()
+	if err != nil {
+		return err
+	}
+	w, h := logicalSize(int(outW), int(outH), height)
+	if err := renderer.SetLogicalSize(int32(w), int32(h)); err != nil {
+		return err
+	}
+	if err := renderer.SetIntegerScale(true); err != nil {
+		return err
+	}
+	sdl.ShowCursor(sdl.DISABLE)
+
 	screen := &Screen{renderer: renderer}
 	input := &Input{}
+
+	g.Start(w, h)
 
 	lastTime := time.Now()
 	accumulator := 0.0
@@ -97,4 +131,15 @@ func Run(title string, width, height int, g Game) error {
 		g.Draw(screen)
 		renderer.Present()
 	}
+}
+
+// logicalSize picks the game size for a screen of outW x outH real pixels:
+// the largest whole-number scale that keeps at least minHeight logical pixels,
+// and the logical size that fills the screen at that scale.
+func logicalSize(outW, outH, minHeight int) (w, h int) {
+	if minHeight < 1 {
+		return outW, outH
+	}
+	scale := max(outH/minHeight, 1)
+	return outW / scale, outH / scale
 }

@@ -8,10 +8,9 @@ import (
 )
 
 const (
-	screenWidth  = 640
-	screenHeight = 480
-	size         = 40
-	speed        = 400
+	minHeight = 480
+	size      = 40
+	speed     = 400
 )
 
 var (
@@ -22,6 +21,11 @@ var (
 // Square is the game state: the position of the square's top-left corner.
 type Square struct {
 	x, y float64
+}
+
+func (s *Square) Start(w, h int) {
+	s.x = float64(w-size) / 2
+	s.y = float64(h-size) / 2
 }
 
 func (s *Square) Update(in *ke.Input) {
@@ -45,11 +49,7 @@ func (s *Square) Draw(screen *ke.Screen) {
 }
 
 func main() {
-	game := &Square{
-		x: (screenWidth - size) / 2,
-		y: (screenHeight - size) / 2,
-	}
-	if err := ke.Run("square", screenWidth, screenHeight, game); err != nil {
+	if err := ke.Run("square", minHeight, &Square{}); err != nil {
 		log.Fatal(err)
 	}
 }
