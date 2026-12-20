@@ -16,8 +16,11 @@ const (
 	maxNudge      = 150
 	paddleSpeed   = 400
 	// below paddleSpeed, so a paddle can always keep up with the ball vertically
-	maxBallDy  = 300
-	maxServeDy = 100
+	maxBallDy   = 300
+	maxServeDy  = 100
+	dashLength  = 12
+	dashGap     = 10
+	centerLineW = 2
 )
 
 var (
@@ -124,11 +127,23 @@ func (p *Pong) Draw(screen *ke.Screen) {
 	// todo: adjust the location
 	screen.DrawText(ke.DefaultFont(), fmt.Sprint(p.score1), 20, 40, 3, foreground)
 	screen.DrawText(ke.DefaultFont(), fmt.Sprint(p.score2), 100, 40, 3, foreground)
+	p.drawCenterLine(screen)
 	drawRect(screen, p.paddle1, paddleColor)
 	drawRect(screen, p.paddle2, paddleColor)
 	drawRect(screen, p.topWall, wallColor)
 	drawRect(screen, p.botWall, wallColor)
 	drawRect(screen, p.ball.Rect, ballColor)
+}
+
+// dashed line down the middle, between the walls; decoration only
+func (p *Pong) drawCenterLine(screen *ke.Screen) {
+	x := int(p.width/2) - centerLineW/2
+	top := int(p.topWall.Y + p.topWall.H)
+	bottom := int(p.botWall.Y)
+	for y := top + dashGap; y < bottom; y += dashLength + dashGap {
+		h := min(dashLength, bottom-y)
+		screen.FillRect(x, y, centerLineW, h, wallColor)
+	}
 }
 
 func nudge() float64 {
