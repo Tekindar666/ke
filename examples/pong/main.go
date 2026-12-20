@@ -14,6 +14,10 @@ const (
 	wallThickness = 10
 	wallPadding   = 20
 	maxNudge      = 150
+	paddleSpeed   = 400
+	// below paddleSpeed, so a paddle can always keep up with the ball vertically
+	maxBallDy  = 300
+	maxServeDy = 100
 )
 
 var (
@@ -71,11 +75,11 @@ func (p *Pong) Update(in *ke.Input) {
 	// todo: centralize this logic
 	if p.ball.Overlaps(p.paddle1) && p.ball.dx < 0 {
 		p.ball.dx = -p.ball.dx
-		p.ball.dy += nudge()
+		p.ball.dy = clampDy(p.ball.dy + nudge())
 	}
 	if p.ball.Overlaps(p.paddle2) && p.ball.dx > 0 {
 		p.ball.dx = -p.ball.dx
-		p.ball.dy += nudge()
+		p.ball.dy = clampDy(p.ball.dy + nudge())
 	}
 
 	if p.ball.Overlaps(p.topWall) {
@@ -98,9 +102,9 @@ func (p *Pong) Update(in *ke.Input) {
 	if out {
 		p.ball.X = (p.width - p.ball.W) / 2
 		p.ball.Y = (p.height - p.ball.H) / 2
+		p.ball.dy = (rand.Float64()*2 - 1) * maxServeDy
 	}
 
-	const paddleSpeed = 400
 	if in.IsDown(ke.KeyW) {
 		p.paddle1.Y -= paddleSpeed * ke.Dt
 	}
@@ -129,6 +133,10 @@ func (p *Pong) Draw(screen *ke.Screen) {
 
 func nudge() float64 {
 	return (rand.Float64()*2 - 1) * maxNudge
+}
+
+func clampDy(dy float64) float64 {
+	return max(min(dy, maxBallDy), -maxBallDy)
 }
 
 func drawRect(screen *ke.Screen, r ke.Rect, c ke.Color) {
