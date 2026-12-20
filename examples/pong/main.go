@@ -21,6 +21,9 @@ const (
 	dashLength  = 12
 	dashGap     = 10
 	centerLineW = 2
+	scoreScale  = 3
+	scoreGap    = 30 // from the center line to each score
+	scoreTop    = 10 // below the top wall
 )
 
 var (
@@ -124,10 +127,8 @@ func (p *Pong) Update(in *ke.Input) {
 
 func (p *Pong) Draw(screen *ke.Screen) {
 	screen.Clear(background)
-	// todo: adjust the location
-	screen.DrawText(ke.DefaultFont(), fmt.Sprint(p.score1), 20, 40, 3, foreground)
-	screen.DrawText(ke.DefaultFont(), fmt.Sprint(p.score2), 100, 40, 3, foreground)
 	p.drawCenterLine(screen)
+	p.drawScores(screen)
 	drawRect(screen, p.paddle1, paddleColor)
 	drawRect(screen, p.paddle2, paddleColor)
 	drawRect(screen, p.topWall, wallColor)
@@ -144,6 +145,20 @@ func (p *Pong) drawCenterLine(screen *ke.Screen) {
 		h := min(dashLength, bottom-y)
 		screen.FillRect(x, y, centerLineW, h, wallColor)
 	}
+}
+
+// one score on each side of the center line, the left one right-aligned
+// so it grows away from the line
+func (p *Pong) drawScores(screen *ke.Screen) {
+	f := ke.DefaultFont()
+	center := int(p.width / 2)
+	y := int(p.topWall.Y+p.topWall.H) + scoreTop
+
+	left := fmt.Sprint(p.score1)
+	w, _ := f.Measure(left)
+	screen.DrawText(f, left, center-scoreGap-w*scoreScale, y, scoreScale, foreground)
+
+	screen.DrawText(f, fmt.Sprint(p.score2), center+scoreGap, y, scoreScale, foreground)
 }
 
 func nudge() float64 {
