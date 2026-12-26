@@ -106,5 +106,4 @@ art/gen/*.lua --aseprite -b --script--> assets/*.aseprite
 
 # status
 
-- [ ] remove the old pseudo-3D `drawRoad`, `topHalfWidth` and `roadColor` from `main.go`. Nothing calls them now.
 - [ ] larger maps: decide between bigger text maps, a map editor (Tiled, LDtk), or generated maps.

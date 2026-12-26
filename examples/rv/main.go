@@ -7,8 +7,7 @@ import (
 )
 
 const (
-	minHeight    = 480
-	topHalfWidth = 50
+	minHeight = 480
 
 	rvWidth  = 16
 	rvHeight = 32
@@ -18,29 +17,12 @@ const (
 	startTilesFromBottom = 4
 )
 
-var (
-	skyColor  = ke.Color{R: 0x2E, G: 0x34, B: 0x40}
-	roadColor = ke.Color{R: 0xD8, G: 0xDE, B: 0xE9}
-)
+var skyColor = ke.Color{R: 0x2E, G: 0x34, B: 0x40}
 
 type game struct {
-	height int
-	width  int
-
 	world  *tileMap
 	cam    camera
 	player rv
-}
-
-func (g *game) drawRoad(screen *ke.Screen) {
-	horizon := g.height / 3
-	center := g.width / 2
-	bottomHalfWidth := g.width / 3
-	bottom := g.height - 1
-
-	screen.DrawLine(center-topHalfWidth, horizon, center-bottomHalfWidth, bottom, roadColor)
-	screen.DrawDashedLine(center, horizon, center, bottom, 8, 6, roadColor)
-	screen.DrawLine(center+topHalfWidth, horizon, center+bottomHalfWidth, bottom, roadColor)
 }
 
 func (g *game) Draw(screen *ke.Screen) {
@@ -50,9 +32,6 @@ func (g *game) Draw(screen *ke.Screen) {
 }
 
 func (g *game) Start(w int, h int) error {
-	g.width = w
-	g.height = h
-
 	world, err := parseMap(level1)
 	if err != nil {
 		return err
