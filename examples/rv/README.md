@@ -32,6 +32,11 @@ Keys: `K`/up throttle, `J`/down brake, `H`/left and `L`/right steer.
 - `tilemap.go`: tiles, the map, and turning map text into a `tileMap`.
 - `level1.go`: the first map, as text.
 - `camera.go`: which part of the world is on screen.
+- `assets_test.go`: the asset check, run on the exported art.
+- `art/`: the art's source: style guide, palette, Lua generators, build script.
+- `assets/`: generated art (`.aseprite`, `.png`, `.json`). Never edited by hand.
+- `internal/artcheck/`: reads the exported sheets and checks them against the art rules.
+- `cmd/artreview/`: local web page for reviewing the art.
 
 ### Game state
 
@@ -79,6 +84,25 @@ Maps are hand-made and the same every run. Each map is text in code, one charact
 - `follow(x, y)`: centers the camera on the target.
 - `visibleTiles()`: the first and last tile in view, both included. They can fall outside the map, so `draw` clamps them. This is the culling step: tiles outside it are skipped.
 - `Update` calls `follow` on the RV's center every tick. It doesn't stop at the map edges yet, so the background shows past them.
+
+### Art
+
+All art is drawn by code, by an AI agent following the `rv-art` skill (`.agents/skills/rv-art/SKILL.md` at the repo root). Ed reviews it and steers in chat and through `art/style.md`. Nothing in `assets/` is edited by hand; the skill holds that rule.
+
+```
+art/style.md  rules: NA16 palette, geometric shapes, top-left light, ink outline on sprites
+art/gen/*.lua --aseprite -b --script--> assets/*.aseprite
+                --scripts/export-aseprite.sh--> assets/*.png + *.json
+                --go test -run TestAssets--> pass / fail
+```
+
+- `art/build.sh` runs all three steps. It clears the generated files first, so a removed or broken generator can't leave stale sheets. It needs `ASEPRITE` set or `aseprite` on `PATH`. Builds are deterministic: the same code gives the same bytes.
+- `art/gen/lib.lua`: NA16 color names, a seeded random function, a small pixel canvas (`set`, `rect`, `fill`, `outline`), and `save`, which writes frames and tags to an `.aseprite` file.
+- Sheets: `tiles` (16×16: `grass`, `road`, `wall`, one tagged frame each), `rv` (32×40 frames: 5 tilts from −30° to 30°, tag `tilt`), `zombie` (16×16, 2-frame `walk`). The RV frame is bigger than its 16×32 collision box so tilted frames fit. The upright frame is exactly the box, centered.
+- The asset check (`internal/artcheck`) fails on colors outside `art/na16.hex`, pixels that aren't fully opaque or fully transparent, frames that don't match `artcheck.FrameSizes`, trimmed frames, and missing sheets. It's shared by `assets_test.go` and `artreview`.
+- `go run ./examples/rv/cmd/artreview` serves http://localhost:8080. It shows the check results, a small scene, every frame at 4×, tags playing, and each sheet. A Regenerate button (htmx) runs `art/build.sh`. It answers only local requests, and POSTs must carry htmx's `HX-Request` header, so other websites can't trigger a build. It can't import this `package main`, so its scene is its own small map.
+- The game doesn't draw the art yet: that needs image loading in `ke` (milestone 5).
+- Credits: `art/CREDITS.md`.
 
 # status
 

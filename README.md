@@ -79,6 +79,7 @@ game code  ->  ke  ->  SDL2  ->  OS (window, input, audio)
 ## Decisions
 
 - **Aseprite:** use the exported PNG sprite sheet + JSON, not the `.aseprite` file format.
+- **Asset export:** each `.aseprite` source is committed next to its exported `name.png` + `name.json` in the game's `assets/` folder. Export settings: horizontal strip of same-size frames, no trimming, JSON in array format with frame tags. `scripts/export-aseprite.sh [dir...]` re-exports every `.aseprite` file (default: `examples/`). It needs `ASEPRITE` set to the Aseprite binary, or `aseprite` on `PATH`.
 - **Audio:** use SDL_mixer, not a custom mixer.
 - **Game loop:** callback style. `ke.Run` owns the loop and calls the game's `Update` and `Draw`. `ke` handles the fixed timestep so games don't have to.
 - **RV game view:** top-down 2D, not pseudo-3D. Simpler math, normal-size sprites, and branching roads are easy to show on the map.

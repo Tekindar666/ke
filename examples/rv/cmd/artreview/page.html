@@ -1,0 +1,94 @@
+{{define "page"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RV art review</title>
+<script src="/htmx.min.js"></script>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 15px/1.4 system-ui, sans-serif; background: #1c1b22; color: #ddd; margin: 0; }
+  header { position: sticky; top: 0; z-index: 1; display: flex; gap: 12px; align-items: center; padding: 10px 24px; background: #26252e; border-bottom: 1px solid #3a3944; }
+  h1 { font-size: 18px; margin: 0 12px 0 0; }
+  h2 { font-size: 16px; margin: 28px 0 8px; }
+  h3 { font-size: 13px; font-weight: 600; color: #aaa; margin: 14px 0 6px; }
+  main { padding: 0 24px 48px; }
+  button { font: inherit; padding: 4px 14px; }
+  .htmx-indicator { display: none; color: #e4943a; }
+  .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
+  .ok { color: #c0c741; }
+  .bad { color: #d26471; }
+  ul.problems { margin: 4px 0; padding-left: 20px; color: #d26471; }
+  pre { background: #121117; padding: 10px; overflow: auto; max-height: 300px; font-size: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+  .cell { font-size: 12px; color: #aaa; }
+  .sprite { background-repeat: no-repeat; image-rendering: pixelated; }
+  .checker { background-color: #3a3944; background-image: conic-gradient(#4a4956 25%, transparent 0 50%, #4a4956 0 75%, transparent 0); background-size: 16px 16px; display: inline-block; }
+  .anim { animation: play var(--dur) steps(var(--steps)) infinite; }
+  @keyframes play { from { background-position-x: var(--from); } to { background-position-x: var(--to); } }
+  .scene { position: relative; overflow: hidden; }
+  .scene .sprite { position: absolute; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RV art review</h1>
+  <button hx-post="/regenerate" hx-target="#main" hx-swap="outerHTML" hx-disabled-elt="this" hx-indicator="#busy">Regenerate</button>
+  <span id="busy" class="htmx-indicator">running art/build.sh…</span>
+</header>
+{{template "main" .}}
+</body>
+</html>
+{{end}}
+
+{{define "sprite"}}<div class="sprite" style="width: {{.W}}px; height: {{.H}}px; background-image: url({{.URL}}); background-size: {{.BgW}}px {{.BgH}}px; background-position: {{.BgX}}px {{.BgY}}px; left: {{.Left}}px; top: {{.Top}}px"></div>{{end}}
+
+{{define "main"}}<main id="main">
+  {{if .Build.Ran}}
+    <h2 class="{{if .Build.Failed}}bad{{else}}ok{{end}}">Build {{if .Build.Failed}}failed{{else}}done{{end}}</h2>
+    <details{{if .Build.Failed}} open{{end}}><summary>build log</summary><pre>{{.Build.Log}}</pre></details>
+  {{end}}
+
+  {{if .Err}}
+    <h2 class="bad">Can't read the assets</h2><pre>{{.Err}}</pre>
+  {{else}}
+    <h2>Asset check:
+      {{if .Problems}}<span class="bad">{{len .Problems}} problem(s)</span>{{else}}<span class="ok">passed</span>{{end}}
+    </h2>
+    {{if .Problems}}<ul class="problems">{{range .Problems}}<li>{{.}}</li>{{end}}</ul>{{end}}
+
+    {{with .Scene}}
+      <h2>Scene</h2>
+      <div class="scene" style="width: {{.W}}px; height: {{.H}}px">{{range .Sprites}}{{template "sprite" .}}{{end}}</div>
+    {{end}}
+
+    {{range .Sheets}}
+      <h2>{{.Name}}</h2>
+      {{if .Problems}}<ul class="problems">{{range .Problems}}<li>{{.}}</li>{{end}}</ul>{{end}}
+
+      <h3>frames</h3>
+      <div class="row">
+        {{range .Frames}}
+          <div class="cell">
+            <div class="checker">{{template "sprite" .}}</div>
+            <div>#{{.Index}} · {{.Duration}} ms{{range .Tags}} · {{.}}{{end}}</div>
+          </div>
+        {{end}}
+      </div>
+
+      {{if .Anims}}
+        <h3>tags, playing</h3>
+        <div class="row">
+          {{range .Anims}}
+            <div class="cell">
+              <div class="checker"><div class="sprite anim" style="width: {{.W}}px; height: {{.H}}px; background-image: url({{.URL}}); background-size: {{.BgW}}px {{.BgH}}px; background-position-y: {{.BgY}}px; --from: {{.From}}px; --to: {{.To}}px; --steps: {{.Frames}}; --dur: {{.Duration}}ms"></div></div>
+              <div>{{.Name}} · {{.Frames}} frames · {{.Duration}} ms</div>
+            </div>
+          {{end}}
+        </div>
+      {{end}}
+
+      <h3>sheet</h3>
+      <div class="checker"><img src="{{.URL}}" width="{{.W}}" height="{{.H}}" style="image-rendering: pixelated; display: block" alt="{{.Name}} sheet"></div>
+    {{end}}
+  {{end}}
+</main>{{end}}
