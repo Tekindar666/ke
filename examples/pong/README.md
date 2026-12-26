@@ -56,11 +56,15 @@ type Screen struct { /* hidden */ }
 
 func (s *Screen) Clear(c Color)
 func (s *Screen) FillRect(x, y, w, h int, c Color)
+func (s *Screen) DrawLine(x1, y1, x2, y2 int, c Color)
+func (s *Screen) DrawDashedLine(x1, y1, x2, y2, dash, gap int, c Color)
 ```
 
 - `(0, 0)` is the top-left corner. x grows right, y grows **down**.
 - `FillRect` positions the rectangle by its **top-left corner**.
 - Call `Clear` first in `Draw`, or the last frame stays visible.
+- Lines are 1 pixel thick and include both end points.
+- `DrawDashedLine` draws `dash` pixels on, `gap` pixels off, starting with a dash. `dash` 1, `gap` 1 gives a dotted line.
 
 ```go
 type Color struct { R, G, B uint8 }   // 0–255 each, always opaque
