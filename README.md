@@ -21,7 +21,7 @@ Status: early idea. Nothing here is final.
 ## Target games
 
 1. **Pong.** Proves the basics.
-2. **RV survival game.** The world has turned to zombies; drive a modified RV and survive. Pseudo-3D view from behind the RV (like *OutRun*), with a choice of roads at intersections.
+2. **RV survival game.** The world has turned to zombies; drive a modified RV and survive. Top-down 2D view, with a choice of roads at intersections.
 
 ## Approach
 
@@ -45,14 +45,14 @@ game code  ->  ke  ->  SDL2  ->  OS (window, input, audio)
 ### v0.2: needed for the RV game
 
 - **Images:** load PNGs, draw with transparency
-- **Sprite drawing:** scaled, flipped, clipped at screen edges
+- **Sprite drawing:** flipped, clipped at screen edges
 - **Aseprite:** load exported sprite sheet + JSON, play animations by tag name
 - **Audio:** music and sound effects via SDL_mixer
 - **Text:** bitmap font for the HUD
 
 ### Stays in each game
 
-- Pseudo-3D road math
+- Camera and map scrolling
 - Zombies, RV upgrades, branching map
 - Menus and game states (may move into `ke` later if both games need the same thing)
 
@@ -70,8 +70,8 @@ game code  ->  ke  ->  SDL2  ->  OS (window, input, audio)
 1. Window shows a solid color from my own pixel buffer.
 2. Game loop with fixed timestep and keyboard input. Move a rectangle.
 3. **Pong** built on `ke`. → v0.1 done.
-4. RV game: a road you can steer along.
-5. PNG sprites with transparency and scaling. Zombies on the road.
+4. RV game: a top-down road you can drive along, with the camera following the RV.
+5. PNG sprites with transparency. The RV and zombies on the road.
 6. Aseprite animations.
 7. Sound effects and music.
 8. Bitmap font HUD. → v0.2 done.
@@ -81,4 +81,5 @@ game code  ->  ke  ->  SDL2  ->  OS (window, input, audio)
 - **Aseprite:** use the exported PNG sprite sheet + JSON, not the `.aseprite` file format.
 - **Audio:** use SDL_mixer, not a custom mixer.
 - **Game loop:** callback style. `ke.Run` owns the loop and calls the game's `Update` and `Draw`. `ke` handles the fixed timestep so games don't have to.
+- **RV game view:** top-down 2D, not pseudo-3D. Simpler math, normal-size sprites, and branching roads are easy to show on the map.
 - **Module path:** `github.com/Tekindar666/ke`. The GitHub repo will be created at the first publishable version. Until then, games use it locally through a `go.work` file.
